@@ -93,11 +93,15 @@ describe('buildGauges', () => {
   })
 
   it('raises signals for gauges at alert or flood level', () => {
-    const alerts = buildAlerts([], [], 'en', gs)
+    const all = buildAlerts([], [], 'en', gs)
+    const alerts = all.filter((a) => a.kind === 'river')
     expect(alerts).toHaveLength(1)
     expect(alerts[0]).toMatchObject({ id: 'gauge-hanwella', level: 'warning', kind: 'river', href: '/gauges/hanwella', title: 'Minor flood level' })
     expect(alerts[0].detail).toContain('3.10 m')
-    expect(buildAlerts([], [], 'si', gs)[0].title).toBe('සුළු ගංවතුර මට්ටම')
+    expect(buildAlerts([], [], 'si', gs).find((a) => a.kind === 'river')!.title).toBe('සුළු ගංවතුර මට්ටම')
+    // Hanwella is the gauge upstream of Kaduwela bridge: the bridge carries the same warning by name.
+    expect(all.find((a) => a.kind === 'bridge')).toMatchObject({ id: 'bridge-kaduwela', level: 'warning', place: 'Kaduwela bridge', href: '/bridges#kaduwela', title: 'Minor flood level at the bridge' })
+    expect(all.find((a) => a.kind === 'bridge')!.detail).toBe('Hanwella gauge reads 3.10 m')
   })
 })
 

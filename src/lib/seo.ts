@@ -84,6 +84,7 @@ const SECTIONS: [string, string][] = [
   ['Live dashboard', '/live'],
   ['Floods', '/floods'],
   ['River gauges', '/gauges'],
+  ['Bridge water levels', '/bridges'],
   ['Rivers', '/rivers'],
   ['Air quality', '/air'],
   ['All places', '/stations'],
@@ -151,6 +152,12 @@ const S: Record<string, Section> = {
       variableMeasured: ['River water level', 'Rainfall'],
       distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://services3.arcgis.com/J7ZFXmR8rSmQ3FGf/arcgis/rest/services/gauges_2_view/FeatureServer/0' }],
     }],
+  },
+  '/bridges': {
+    title: 'Sri Lanka bridge water levels and flood alerts — live',
+    h1: 'Bridge water levels',
+    description: 'Live river levels at major Sri Lankan bridges from Irrigation Department gauges, with alerts when a river reaches or is rising towards flood levels.',
+    image: '/og/gauges.jpg', changefreq: 'hourly', priority: 0.8,
   },
   '/rivers': {
     title: 'Sri Lanka rivers — discharge forecast and flood signals',

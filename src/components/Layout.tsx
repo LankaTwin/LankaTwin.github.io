@@ -19,6 +19,7 @@ const NAV: { to: string; label: Key; end?: boolean; extra?: boolean }[] = [
   { to: '/stations', label: 'nav.places' },
   { to: '/floods', label: 'nav.floods' },
   { to: '/gauges', label: 'nav.gauges' },
+  { to: '/bridges', label: 'nav.bridges', extra: true },
   { to: '/rivers', label: 'nav.rivers' },
   { to: '/air', label: 'nav.air' },
   { to: '/developers', label: 'nav.developers' },

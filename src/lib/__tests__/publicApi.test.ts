@@ -81,7 +81,7 @@ describe('API shapes', () => {
   })
 
   it('still builds signals from the gauges alone when the weather feed is down', () => {
-    expect(alertsOf(undefined, undefined, gauges).map((a) => a.id)).toEqual(['gauge-hanwella'])
+    expect(alertsOf(undefined, undefined, gauges).map((a) => a.id).sort()).toEqual(['bridge-kaduwela', 'gauge-hanwella'])
   })
 
   it('cleans upstream text and keeps a gauge’s status apart from its water level', () => {

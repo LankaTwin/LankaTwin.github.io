@@ -19,6 +19,11 @@ interface Settings {
   showGauges: boolean
   showBasins: boolean
   showFloodAreas: boolean
+  /** Animated weather layers on the map. */
+  showWind: boolean
+  showClouds: boolean
+  showRain: boolean
+  showBridges: boolean
   refreshMinutes: number
   compare: string[]
   favorites: string[]
@@ -36,6 +41,10 @@ interface Settings {
   setShowGauges: (on: boolean) => void
   setShowBasins: (on: boolean) => void
   setShowFloodAreas: (on: boolean) => void
+  setShowWind: (on: boolean) => void
+  setShowClouds: (on: boolean) => void
+  setShowRain: (on: boolean) => void
+  setShowBridges: (on: boolean) => void
   setRefresh: (n: number) => void
   setCompare: (ids: string[]) => void
   toggleFavorite: (id: string) => void
@@ -75,7 +84,7 @@ export function sanitizeSettings(raw: unknown): Partial<Settings> {
   if (compare?.length) out.compare = compare
   const favorites = ids(p.favorites, 60)
   if (favorites) out.favorites = favorites
-  for (const k of ['showRivers', 'showStations', 'showFlood', 'showGauges', 'showBasins', 'showFloodAreas', 'notify', 'alertSound'] as const) bool(k)
+  for (const k of ['showRivers', 'showStations', 'showFlood', 'showGauges', 'showBasins', 'showFloodAreas', 'showWind', 'showClouds', 'showRain', 'showBridges', 'notify', 'alertSound'] as const) bool(k)
   return out
 }
 
@@ -94,6 +103,10 @@ export const useSettings = create<Settings>()(
       showGauges: true,
       showBasins: false,
       showFloodAreas: false,
+      showWind: true,
+      showClouds: true,
+      showRain: true,
+      showBridges: true,
       refreshMinutes: 10,
       compare: ['colombo', 'kandy', 'jaffna'],
       favorites: [],
@@ -115,6 +128,10 @@ export const useSettings = create<Settings>()(
       setShowGauges: (showGauges) => set({ showGauges }),
       setShowBasins: (showBasins) => set({ showBasins }),
       setShowFloodAreas: (showFloodAreas) => set({ showFloodAreas }),
+      setShowWind: (showWind) => set({ showWind }),
+      setShowClouds: (showClouds) => set({ showClouds }),
+      setShowRain: (showRain) => set({ showRain }),
+      setShowBridges: (showBridges) => set({ showBridges }),
       setRefresh: (refreshMinutes) => set({ refreshMinutes }),
       setCompare: (compare) => set({ compare }),
       toggleFavorite: (id) => set((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [...s.favorites, id] })),
@@ -125,8 +142,8 @@ export const useSettings = create<Settings>()(
       name: 'lt-settings',
       version: 1,
       merge: (persisted, current) => ({ ...current, ...sanitizeSettings(persisted) }),
-      partialize: ({ lang, metric, overlay, overlayOpacity, showRivers, showStations, showFlood, showGauges, showBasins, showFloodAreas, refreshMinutes, compare, favorites, notify, alertSound }) =>
-        ({ lang, metric, overlay, overlayOpacity, showRivers, showStations, showFlood, showGauges, showBasins, showFloodAreas, refreshMinutes, compare, favorites, notify, alertSound }),
+      partialize: ({ lang, metric, overlay, overlayOpacity, showRivers, showStations, showFlood, showGauges, showBasins, showFloodAreas, showWind, showClouds, showRain, showBridges, refreshMinutes, compare, favorites, notify, alertSound }) =>
+        ({ lang, metric, overlay, overlayOpacity, showRivers, showStations, showFlood, showGauges, showBasins, showFloodAreas, showWind, showClouds, showRain, showBridges, refreshMinutes, compare, favorites, notify, alertSound }),
     },
   ),
 )

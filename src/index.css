@@ -98,6 +98,20 @@ body {
 .lt-chip.river { border-radius: 4px; padding: 2px 5px; font-size: 12px; }
 .lt-chip.river:not([data-active="true"]) { opacity: .92; }
 
+/* Wind arrow on gust chips: points where the wind is going. */
+.lt-arrow { display: inline-block; margin-right: 2px; font-weight: 800; line-height: 1; transform-origin: 50% 55%; }
+
+/* Bridges: a square-ish badge with a bridge glyph, in the gauge's status colour. */
+.lt-chip.bridge { padding: 3px; border-radius: 6px; align-items: center; justify-content: center; }
+.lt-chip.bridge[data-level="minor"], .lt-chip.bridge[data-level="major"] { padding: 4px; }
+.lt-chip.bridge[data-rising="true"]:not([data-active="true"]) { animation: lt-bridge 1.8s ease-out infinite; }
+.lt-chip.bridge[data-level="major"]:not([data-active="true"]) { animation: lt-gauge 1.6s ease-out infinite; }
+@keyframes lt-bridge { 0% { box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 2px rgba(240,138,14,.6); } 100% { box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 11px rgba(240,138,14,0); } }
+@media (prefers-reduced-motion: reduce) { .lt-chip.bridge { animation: none !important; } }
+
+/* Animated weather canvases (src/lib/weatherFx.ts): over the basemap, under markers, never clickable. */
+.lt-fx { position: absolute; top: 0; left: 0; pointer-events: none; }
+
 .lt-me {
   width: 16px; height: 16px; border-radius: 999px; background: #2f7fe0;
   box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(47, 127, 224, .25);
