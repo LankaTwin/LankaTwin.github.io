@@ -101,7 +101,7 @@ body {
 .lt-arrow { display: inline-block; margin-right: 2px; font-weight: 800; line-height: 1; transform-origin: 50% 55%; }
 
 /* Bridges: a square-ish badge with a bridge glyph, in the gauge's status colour. */
-.lt-chip.bridge { padding: 3px; border-radius: 6px; align-items: center; justify-content: center; }
+.lt-chip.bridge { z-index: 3; padding: 3px; border-radius: 6px; align-items: center; justify-content: center; }
 .lt-chip.bridge[data-level="minor"], .lt-chip.bridge[data-level="major"] { padding: 4px; }
 .lt-chip.bridge[data-rising="true"]:not([data-active="true"]) { animation: lt-bridge 1.8s ease-out infinite; }
 .lt-chip.bridge[data-level="major"]:not([data-active="true"]) { animation: lt-gauge 1.6s ease-out infinite; }
@@ -153,4 +153,13 @@ body {
   padding-bottom: 2.5rem;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+}
+
+/* The same cue for a table that scrolls sideways on a phone. */
+@media (max-width: 639px) {
+  .lt-scroll-fade-x {
+    padding-right: 2rem;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
 }
