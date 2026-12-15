@@ -23,16 +23,28 @@ import { useSettings, yesterday, type Overlay } from '../stores/settings'
 import { GAUGE_LEVEL_ORDER, GAUGE_LEVELS, type GaugeStation } from '../lib/gauges'
 import GaugeLevelTile from '../components/GaugeLevelTile'
 import GaugeStrip from '../components/GaugeStrip'
+import WeatherPanel from '../components/WeatherPanel'
+import BridgeCard from '../components/BridgeCard'
+import BridgeStrip from '../components/BridgeStrip'
+import { useWeatherGrid } from '../hooks/useWeatherGrid'
+import { bridgeStatuses } from '../lib/bridges'
 
 export default function Dashboard() {
   const { readings, weather, air, updatedAt } = useNowcast()
   const { rivers, query: riverQ } = useRivers()
   const { gauges, query: gaugeQ } = useGauges()
   const showGauges = useSettings((x) => x.showGauges)
+  const wxOn = useSettings((x) => x.showWind || x.showClouds || x.showRain)
+  const wx = useWeatherGrid(wxOn)
+  const [wxIndex, setWxIndex] = useState(0)
+  const [hover, setHover] = useState<{ lat: number; lon: number } | null>(null)
+  const wxFrame = wx.data?.frames[Math.min(wxIndex, wx.data.frames.length - 1)]
+  const wxLayer = useMemo(() => ({ frame: wxOn ? wxFrame : undefined, spec: wx.data?.spec }), [wxOn, wxFrame, wx.data?.spec])
+  const bridges = useMemo(() => bridgeStatuses(gauges), [gauges])
   const [params, setParams] = useSearchParams()
   const sel = params.get('s') ?? undefined
   const k = params.get('k')
-  const kind = k === 'river' || k === 'gauge' ? k : 'station'
+  const kind = k === 'river' || k === 'gauge' || k === 'bridge' ? k : 'station'
   const { t, lang } = useT()
   const alerts = useMemo(() => buildAlerts(readings, rivers, lang, gauges), [readings, rivers, lang, gauges])
   const [focus, setFocus] = useState<{ lon: number; lat: number; zoom?: number }>()
@@ -44,7 +56,7 @@ export default function Dashboard() {
   // A tapped spot lives in the URL too (?p=lat,lon), so it can be shared.
   const pp = params.get('p')?.split(',').map(Number)
   const spot = pp && pp.length === 2 && pp.every(Number.isFinite) ? { lat: pp[0], lon: pp[1] } : undefined
-  const select = (id: string, k: 'station' | 'river' | 'gauge') => setParams({ s: id, k }, { replace: true })
+  const select = (id: string, k: 'station' | 'river' | 'gauge' | 'bridge') => setParams({ s: id, k }, { replace: true })
   const pick = (lat: number, lon: number) => setParams({ p: `${lat.toFixed(4)},${lon.toFixed(4)}` }, { replace: true })
   const clear = () => setParams({}, { replace: true })
 
@@ -81,15 +93,19 @@ export default function Dashboard() {
   const selStation = kind === 'station' ? readings?.find((r) => r.station.id === sel) : undefined
   const selRiver = kind === 'river' ? rivers?.find((r) => r.point.id === sel) : undefined
   const selGauge = kind === 'gauge' ? gauges?.find((g) => g.id === sel) : undefined
-  const none = !spot && !selStation && !selRiver && !selGauge
+  const selBridge = kind === 'bridge' ? bridges.find((b) => b.bridge.id === sel) : undefined
+  const none = !spot && !selStation && !selRiver && !selGauge && !selBridge
 
   return (
     // Scroll containers are positioned so absolutely placed descendants (screen-reader labels)
     // stay inside them; otherwise those escape the clipping and stretch the whole page.
     <div className="relative flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <div className="relative h-[62vh] shrink-0 lg:h-auto lg:flex-1">
-        <MapView key={lang} readings={readings} rivers={rivers} gauges={gauges} selected={sel} onSelect={select} onPick={pick} picked={spot} focus={focus} userLocation={me} className="absolute inset-0" />
+        <MapView key={lang} readings={readings} rivers={rivers} gauges={gauges} bridges={bridges} weather={wxLayer} onHover={(h) => setHover(h ? { lat: h.lat, lon: h.lon } : null)} selected={sel} onSelect={select} onPick={pick} picked={spot} focus={focus} userLocation={me} className="absolute inset-0" />
         <MetricBar />
+        <div className="pointer-events-none absolute right-2 bottom-14 z-10 sm:right-3 sm:bottom-[7.25rem] lg:bottom-9">
+          <WeatherPanel grid={wx.data} loading={wx.isLoading} error={!!wx.error} updatedAt={wx.dataUpdatedAt} index={wxIndex} setIndex={setWxIndex} hover={hover} />
+        </div>
         <LayerMenu>
           <button
             onClick={locate}
@@ -118,8 +134,10 @@ export default function Dashboard() {
           {!spot && selStation && <StationCard r={selStation} onClose={clear} />}
           {!spot && selRiver && <RiverCard r={selRiver} onClose={clear} />}
           {!spot && selGauge && <GaugeCard g={selGauge} onClose={clear} />}
+          {!spot && selBridge && <BridgeCard s={selBridge} onClose={clear} />}
           {none && <IslandNow readings={readings} rivers={rivers} />}
           {none && <GaugeStrip gauges={gauges} />}
+          {none && <BridgeStrip bridges={bridges} />}
           {none && <p className="rounded-lg bg-lagoon-soft px-3 py-2 text-xs text-lagoon">{t('spot.hint')}</p>}
           {none && <Starred readings={readings} />}
 
@@ -233,6 +251,13 @@ function LayerMenu({ children }: { children?: React.ReactNode }) {
             </div>
           )}
           <fieldset className="space-y-1 border-t border-line pt-2">
+            <legend className="mb-1 text-xs text-muted">{t('layers.weather')}</legend>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showWind} onChange={(e) => s.setShowWind(e.target.checked)} className="accent-[var(--c-lagoon)]" /> {t('layers.wind')}</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showClouds} onChange={(e) => s.setShowClouds(e.target.checked)} className="accent-[var(--c-lagoon)]" /> {t('layers.clouds')}</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showRain} onChange={(e) => s.setShowRain(e.target.checked)} className="accent-[var(--c-lagoon)]" /> {t('layers.rainFx')}</label>
+            <p className="pl-6 text-[11px] text-muted">{t('layers.weatherNote')}</p>
+          </fieldset>
+          <fieldset className="space-y-1 border-t border-line pt-2">
             <legend className="sr-only">{t('layers.markers')}</legend>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showStations} onChange={s.toggleStations} className="accent-[var(--c-lagoon)]" /> {t('layers.towns')}</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showRivers} onChange={s.toggleRivers} className="accent-[var(--c-lagoon)]" /> {t('layers.rivers')}</label>
@@ -244,6 +269,7 @@ function LayerMenu({ children }: { children?: React.ReactNode }) {
                 ))}
               </div>
             )}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showBridges} onChange={(e) => s.setShowBridges(e.target.checked)} className="accent-[var(--c-lagoon)]" /> {t('layers.bridges')}</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showBasins} onChange={(e) => s.setShowBasins(e.target.checked)} className="accent-[var(--c-lagoon)]" /> {t('layers.basins')}</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.showFloodAreas} onChange={(e) => s.setShowFloodAreas(e.target.checked)} className="accent-[var(--c-lagoon)]" /> {t('layers.floodAreas')}</label>
             {s.showFloodAreas && <p className="pl-6 text-[11px] text-muted">{t('layers.floodAreasNote')}</p>}

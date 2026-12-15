@@ -2,10 +2,11 @@ import type { RiverReading, StationReading } from './readings'
 import { fmt, riverLevelText } from './metrics'
 import { placeName, riverNames } from './places'
 import { tFor, type Key, type Lang, type T } from '../i18n/core'
-import type { GaugeStation } from './gauges'
+import { gaugeOutlook, type GaugeStation } from './gauges'
+import { bridgeName, bridgeStatuses } from './bridges'
 
 export type AlertLevel = 'watch' | 'warning'
-export type AlertKind = 'rain' | 'flood' | 'storm' | 'heat' | 'wind' | 'air' | 'river'
+export type AlertKind = 'rain' | 'flood' | 'storm' | 'heat' | 'wind' | 'air' | 'river' | 'bridge'
 
 export interface Alert {
   id: string
@@ -28,7 +29,11 @@ export const RULES = {
   aqi: { watch: 101, warning: 151 }, // US AQI
   flood: { watch: 45, warning: 65 }, // flood-risk score (lib/flood.ts levels high / very high)
   storm: { watch: 95, warning: 96 }, // WMO code: 95 thunderstorm, 96/99 with hail
+  /** Hours ahead: a gauge or bridge projected to reach its next level this soon raises a watch. */
+  outlook: 6,
 }
+
+const hoursText = (h: number) => (h < 1 ? '<1' : String(Math.round(h)))
 
 /** Alert text comes out in the interface language; tests and callers without one get English. */
 export function buildAlerts(readings?: StationReading[], rivers?: RiverReading[], lang: Lang = 'en', gauges?: GaugeStation[]): Alert[] {
@@ -119,6 +124,38 @@ export function buildAlerts(readings?: StationReading[], rivers?: RiverReading[]
       title: t(`alert.gauge.${g.level}` as Key),
       detail: t('alert.gauge.detail', { level: fmt(g.latest.level, 2), unit: g.unit, basin: g.basin }),
     })
+  }
+  // A gauge still below alert level but projected to reach it within a few hours.
+  for (const g of gauges ?? []) {
+    if (g.stale || g.level !== 'normal' || g.latest?.level == null) continue
+    const o = gaugeOutlook(g)
+    if (o.etaHours == null || o.etaHours > RULES.outlook || !o.next) continue
+    out.push({
+      id: `gauge-rise-${g.id}`, kind: 'river', place: g.name, href: `/gauges/${g.id}`, level: 'watch',
+      title: t('alert.gauge.rising'),
+      detail: t('alert.gauge.risingDetail', { level: t(`gaugeLevel.${o.next.level}` as Key), h: hoursText(o.etaHours), rate: fmt(o.ratePerHour, 2), unit: g.unit }),
+    })
+  }
+  // Bridges: the status of the gauge at or above each crossing, by the bridge's own name.
+  for (const b of bridgeStatuses(gauges)) {
+    if (b.noData || !b.gauge) continue
+    const place = bridgeName(b.bridge, lang)
+    const href = `/bridges#${b.bridge.id}`
+    const reading = { value: fmt(b.gauge.latest?.level, 2), unit: b.gauge.unit, gauge: b.gauge.name }
+    if (b.level !== 'normal') {
+      out.push({
+        id: `bridge-${b.bridge.id}`, kind: 'bridge', place, href,
+        level: b.level === 'alert' ? 'watch' : 'warning',
+        title: t(`alert.bridge.${b.level}` as Key),
+        detail: t('alert.bridge.detail', reading),
+      })
+    } else if (b.outlook?.etaHours != null && b.outlook.etaHours <= RULES.outlook && b.outlook.next) {
+      out.push({
+        id: `bridge-rise-${b.bridge.id}`, kind: 'bridge', place, href, level: 'watch',
+        title: t('alert.bridge.rising'),
+        detail: t('alert.bridge.risingDetail', { ...reading, level: t(`gaugeLevel.${b.outlook.next.level}` as Key), h: hoursText(b.outlook.etaHours) }),
+      })
+    }
   }
   return out.sort((a, b) => (a.level === b.level ? a.kind.localeCompare(b.kind) : a.level === 'warning' ? -1 : 1))
 }

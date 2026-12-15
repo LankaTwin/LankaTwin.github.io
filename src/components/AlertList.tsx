@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
 import { CloudLightning, CloudRain, Droplets, Thermometer, Wind, Factory, Waves, ShieldCheck } from 'lucide-react'
+import type { ComponentType } from 'react'
 import type { Alert, AlertKind } from '../lib/alerts'
+import BridgeIcon from './BridgeIcon'
 import { useT } from '../i18n/useT'
 
-export const ALERT_ICON: Record<AlertKind, typeof CloudRain> = { rain: CloudRain, flood: Droplets, storm: CloudLightning, heat: Thermometer, wind: Wind, air: Factory, river: Waves }
+export const ALERT_ICON: Record<AlertKind, ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>> = { rain: CloudRain, flood: Droplets, storm: CloudLightning, heat: Thermometer, wind: Wind, air: Factory, river: Waves, bridge: BridgeIcon }
 
 export default function AlertList({ alerts, limit, compact }: { alerts: Alert[]; limit?: number; compact?: boolean }) {
   const { t } = useT()

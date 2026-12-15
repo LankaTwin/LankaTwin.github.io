@@ -135,7 +135,7 @@ export default function LivePage() {
           {!readings ? <Skeleton className="h-64" /> : log.length === 0 ? (
             <p className="rounded-lg bg-paddy-soft px-3 py-2.5 text-sm">{t('live.feedEmpty')}</p>
           ) : (
-            <ul className="relative max-h-[70vh] space-y-1.5 overflow-y-auto pr-1">
+            <ul className="lt-scroll-fade relative max-h-[70vh] space-y-1.5 overflow-y-auto pr-1">
               {log.map((e) => <FeedItem key={e.id} e={e} fresh={e.firstSeen > openedAt + 1000} locale={locale} />)}
             </ul>
           )}
@@ -246,7 +246,7 @@ function Kpi({ label, value, sub, tone, color, to, className = '' }: { label: st
           <span className="text-2xl font-extrabold leading-tight sm:text-3xl">{value}</span>
         </div>
       )}
-      {sub && <div className="truncate text-xs text-muted">{sub}</div>}
+      {sub && <div className="line-clamp-2 text-xs text-muted">{sub}</div>}
     </div>
   )
   return to ? <Link to={to} className={`block hover:brightness-[.98] ${className}`}>{body}</Link> : <div className={className}>{body}</div>

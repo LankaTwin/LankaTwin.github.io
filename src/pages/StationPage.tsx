@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Code2, Download, Sunrise, Sunset, Waves } from 'lucide-react'
 import ChartCard from '../components/ChartCard'
-import { chartTokens, baseOption } from '../components/Chart'
+import { chartTokens, baseOption, markLabel } from '../components/Chart'
 import { FavoriteButton, Freshness, Segmented, SourceProblem, Skeleton, Stat } from '../components/ui'
 import { ShareButton } from '../components/Share'
 import PlacePhoto from '../components/PlacePhoto'
@@ -151,12 +151,12 @@ export default function StationPage() {
 
       <DailyStrip data={wx.data} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="min-w-0"><ModelAgreement station={st} /></div>
-        <div className="min-w-0 space-y-4">
-          <TrackRecord station={st} />
-          <SeaConditions station={st} />
-        </div>
+      {/* When a card has nothing to show it renders null; the grid then reflows
+          instead of leaving an empty column. */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="min-w-0 empty:hidden lg:row-span-2"><ModelAgreement station={st} /></div>
+        <div className="min-w-0 empty:hidden"><TrackRecord station={st} /></div>
+        <div className="min-w-0 empty:hidden"><SeaConditions station={st} /></div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -351,7 +351,7 @@ function DailyStrip({ data }: { data?: Wx }) {
             <div className="text-xs"><span className="font-semibold text-lagoon">{fmt(v('precipitation_sum', i), 1)} mm</span> <span className="text-muted">· {fmt(v('precipitation_probability_max', i))}%</span></div>
             <div className="text-[11px] text-muted">{t('place.dailySub', { uv: fmt(v('uv_index_max', i)), g: fmt(v('wind_gusts_10m_max', i)) })}</div>
             {/* Side by side where the column is wide enough, one under the other on phones. */}
-            <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] tabular-nums text-muted">
+            <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted">
               <span className="inline-flex items-center gap-0.5 whitespace-nowrap"><Sunrise className="size-3 shrink-0" aria-label={t('place.sunrise')} />{sun('sunrise', i)}</span>
               <span className="inline-flex items-center gap-0.5 whitespace-nowrap"><Sunset className="size-3 shrink-0" aria-label={t('place.sunset')} />{sun('sunset', i)}</span>
             </div>
@@ -408,10 +408,10 @@ function ClimateContext({ stationId }: { stationId: string }) {
       series: [{
         type: 'bar', barMaxWidth: 22,
         data: years.map((y) => ({ value: y.total, itemStyle: { color: y.year === endYear ? t.lagoon : t.line, borderRadius: [3, 3, 0, 0] } })),
-        markLine: mean != null ? { silent: true, symbol: 'none', data: [{ yAxis: Math.round(mean) }], lineStyle: { color: t.ink, type: 'dashed', opacity: 0.6 }, label: { formatter: tr('chart.decadeMean'), color: t.muted, fontSize: 10, position: 'insideEndTop' } } : undefined,
+        markLine: mean != null ? { silent: true, symbol: 'none', data: [{ yAxis: Math.round(mean) }], lineStyle: { color: t.ink, type: 'dashed', opacity: 0.6 }, label: markLabel({ formatter: tr('chart.decadeMean'), position: 'insideEndTop' }) } : undefined,
       }],
     }
-    return { thisYear, mean, option }
+    return { thisYear, mean, option, empty: years.length < 2 }
   }, [q.data, start, end, theme, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const pct = result?.thisYear && result.mean ? Math.round((result.thisYear.total / result.mean) * 100) : null
@@ -421,6 +421,7 @@ function ClimateContext({ stationId }: { stationId: string }) {
       sub={tr('climate.sub', { from: dayMonth(start, locale), to: dayMonth(end, locale) })}
       option={result?.option}
       loading={q.isLoading}
+      empty={result?.empty ? tr('chart.noData') : undefined}
       file={`${stationId}-rain-anomaly`}
     >
       {q.error ? <div className="mt-2"><SourceProblem error={q.error} onRetry={() => q.refetch()} /></div> : null}
@@ -450,7 +451,7 @@ function Solar({ stationId }: { stationId: string }) {
     staleTime: 12 * 3600_000,
   })
   const res = useMemo(() => {
-    const p = q.data?.properties.parameter
+    const p = q.data?.properties?.parameter
     if (!p) return undefined
     const all = p.ALLSKY_SFC_SW_DWN ?? {}
     const clr = p.CLRSKY_SFC_SW_DWN ?? {}

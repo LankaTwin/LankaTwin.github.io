@@ -17,6 +17,9 @@ import type { Key } from '../i18n/core'
 import type { Feature, FeatureCollection } from 'geojson'
 import { GAUGE_LEVELS, type GaugeStation } from '../lib/gauges'
 import { useGaugeGeo } from '../hooks/useGauges'
+import { WeatherFx } from '../lib/weatherFx'
+import type { GridFrame, GridSpec } from '../lib/weatherGrid'
+import { bridgeName, type BridgeStatus } from '../lib/bridges'
 
 const STYLES = {
   light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
@@ -43,9 +46,30 @@ export const OVERLAYS: OverlayDef[] = [
 ]
 
 /** A map chip's text with an optional small unit, built as DOM nodes (never as HTML). */
-function chip(el: HTMLElement, value: string, unit?: string) {
+function chip(el: HTMLElement, value: string, unit?: string, arrowDeg?: number | null) {
   const small = unit ? Object.assign(document.createElement('small'), { textContent: unit }) : null
-  el.replaceChildren(value, ...(small ? [small] : []))
+  // Wind chips lead with an arrow pointing where the wind is going (it blows from arrowDeg).
+  const arrow = arrowDeg != null ? Object.assign(document.createElement('span'), { className: 'lt-arrow', textContent: '↑' }) : null
+  if (arrow) arrow.style.transform = `rotate(${(arrowDeg! + 180) % 360}deg)`
+  el.replaceChildren(...(arrow ? [arrow] : []), value, ...(small ? [small] : []))
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg'
+/** A small bridge glyph (deck on two arches), built as DOM nodes. */
+function bridgeIcon() {
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('width', '14')
+  svg.setAttribute('height', '14')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(SVG_NS, 'path')
+  path.setAttribute('d', 'M2 8h20M4 8v10M20 8v10M4 18a4 4 0 0 1 8 0M12 18a4 4 0 0 1 8 0')
+  path.setAttribute('fill', 'none')
+  path.setAttribute('stroke', 'currentColor')
+  path.setAttribute('stroke-width', '2.4')
+  path.setAttribute('stroke-linecap', 'round')
+  svg.appendChild(path)
+  return svg
 }
 
 function gibsUrl(def: OverlayDef, date: string) {
@@ -57,11 +81,17 @@ interface Props {
   readings?: StationReading[]
   rivers?: RiverReading[]
   selected?: string
-  onSelect: (id: string, kind: 'station' | 'river' | 'gauge') => void
+  onSelect: (id: string, kind: 'station' | 'river' | 'gauge' | 'bridge') => void
   /** Irrigation Department gauges. */
   gauges?: GaugeStation[]
+  /** Bridges with the status of their gauge. */
+  bridges?: BridgeStatus[]
+  /** Wind, cloud and rain to animate; nothing is drawn without a frame. */
+  weather?: { frame?: GridFrame; spec?: GridSpec }
+  /** Pointer over the map (null when it leaves), for a readout of the weather under it. */
+  onHover?: (at: { lat: number; lon: number; x: number; y: number } | null) => void
   /** Force layers on regardless of the saved map settings (the gauges screen always shows them). */
-  force?: { gauges?: boolean; basins?: boolean; rivers?: boolean }
+  force?: { gauges?: boolean; basins?: boolean; rivers?: boolean; bridges?: boolean }
   /** Fly here when it changes. */
   focus?: { lon: number; lat: number; zoom?: number }
   /** Show a "you are here" dot. */
@@ -73,12 +103,16 @@ interface Props {
   className?: string
 }
 
-export default function MapView({ readings, rivers, gauges, force, selected, onSelect, focus, userLocation, onPick, picked, className }: Props) {
+export default function MapView({ readings, rivers, gauges, bridges, weather, onHover, force, selected, onSelect, focus, userLocation, onPick, picked, className }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MLMap | null>(null)
   const stationMarkers = useRef(new Map<string, Marker>())
   const riverMarkers = useRef(new Map<string, Marker>())
   const gaugeMarkers = useRef(new Map<string, Marker>())
+  const bridgeMarkers = useRef(new Map<string, Marker>())
+  const fx = useRef<WeatherFx | null>(null)
+  const onHoverRef = useRef(onHover)
+  onHoverRef.current = onHover
   const userMarker = useRef<Marker | null>(null)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
@@ -91,7 +125,8 @@ export default function MapView({ readings, rivers, gauges, force, selected, onS
   // false while any tile is still loading, which would silently drop layer updates.
   const styleReady = useRef(false)
 
-  const { theme, metric, overlay, overlayOpacity, overlayDate, showRivers, showStations, showFlood, showGauges: savedGauges, showBasins: savedBasins, showFloodAreas } = useSettings()
+  const { theme, metric, overlay, overlayOpacity, overlayDate, showRivers, showStations, showFlood, showGauges: savedGauges, showBasins: savedBasins, showFloodAreas, showWind, showClouds, showRain, showBridges: savedBridges } = useSettings()
+  const showBridges = force?.bridges ?? savedBridges
   const showGauges = force?.gauges ?? savedGauges
   const showBasins = force?.basins ?? savedBasins
   const showRiverLines = force?.rivers ?? savedBasins
@@ -129,12 +164,16 @@ export default function MapView({ readings, rivers, gauges, force, selected, onS
     // Chips stop their own clicks, so a map click is always a tap on open ground.
     m.on('click', (e) => onPickRef.current?.(e.lngLat.lat, e.lngLat.lng))
     m.on('style.load', () => { styleReady.current = true })
+    m.on('mousemove', (e) => onHoverRef.current?.({ lat: e.lngLat.lat, lon: e.lngLat.lng, x: e.point.x, y: e.point.y }))
+    m.on('mouseout', () => onHoverRef.current?.(null))
     // MapLibre opens the compact credits expanded; on phones that box covers the variable
     // picker, so start it folded behind its (i) button there.
     m.once('load', () => {
       if (box.current && box.current.clientWidth < 640) box.current.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
     })
     map.current = m
+    // Animated wind, clouds and rain between the basemap and the markers.
+    try { fx.current = new WeatherFx(m) } catch { fx.current = null /* no 2D canvas: skip the effects */ }
     // Until someone pans or zooms, keep the whole island in view as the panel changes size
     // (the gauges page grows its map once data arrives).
     let moved = false
@@ -146,12 +185,15 @@ export default function MapView({ readings, rivers, gauges, force, selected, onS
     ro.observe(box.current)
     return () => {
       ro.disconnect()
+      fx.current?.destroy()
+      fx.current = null
       m.remove()
       map.current = null
       styleReady.current = false
       stationMarkers.current.clear()
       riverMarkers.current.clear()
       gaugeMarkers.current.clear()
+      bridgeMarkers.current.clear()
       userMarker.current = null
       pickMarker.current = null
     }
@@ -166,6 +208,11 @@ export default function MapView({ readings, rivers, gauges, force, selected, onS
     if (current && current !== wanted) { styleReady.current = false; m.setStyle(wanted) }
     ;(m as unknown as { _lt_style?: string })._lt_style = wanted
   }, [theme])
+
+  // Weather animation follows the data, the chosen layers and the theme.
+  useEffect(() => { fx.current?.setFrame(weather?.frame ?? null, weather?.spec) }, [weather?.frame, weather?.spec])
+  useEffect(() => { fx.current?.setLayers({ wind: showWind, clouds: showClouds, rain: showRain }) }, [showWind, showClouds, showRain])
+  useEffect(() => { fx.current?.setTheme(theme === 'dark') }, [theme])
 
   // Satellite overlay.
   useEffect(() => {
@@ -339,6 +386,42 @@ export default function MapView({ readings, rivers, gauges, force, selected, onS
     for (const [id, mk] of gaugeMarkers.current) if (!seen.has(id)) { mk.remove(); gaugeMarkers.current.delete(id) }
   }, [gauges, selected, showGauges, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Bridge markers: a bridge glyph in its gauge's status colour.
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    const seen = new Set<string>()
+    if (showBridges) {
+      for (const b of bridges ?? []) {
+        const id = b.bridge.id
+        seen.add(id)
+        let mk = bridgeMarkers.current.get(id)
+        if (!mk) {
+          const el = document.createElement('button')
+          el.type = 'button'
+          el.className = 'lt-chip bridge'
+          el.addEventListener('click', (e) => { e.stopPropagation(); onSelectRef.current(id, 'bridge') })
+          mk = new maplibregl.Marker({ element: el }).setLngLat([b.bridge.lon, b.bridge.lat]).addTo(m)
+          bridgeMarkers.current.set(id, mk)
+        }
+        const el = mk.getElement()
+        const bg = b.noData ? '#8a9399' : GAUGE_LEVELS[b.level].color
+        el.style.background = bg
+        el.style.color = inkOn(bg)
+        el.dataset.active = String(selected === id)
+        el.dataset.level = b.noData ? 'none' : b.level
+        el.dataset.rising = String(b.outlook?.etaHours != null)
+        el.replaceChildren(bridgeIcon())
+        const name = bridgeName(b.bridge, lang)
+        const v = b.gauge?.latest?.level
+        const label = `${t('bridge.marker', { name })}: ${t(b.noData ? 'gauge.stale' : (`gaugeLevel.${b.level}` as Key))}${!b.noData && v != null ? ` (${b.gauge!.name} ${fmt(v, 2)} ${b.gauge!.unit})` : ''}`
+        el.setAttribute('aria-label', label)
+        el.title = label
+      }
+    }
+    for (const [id, mk] of bridgeMarkers.current) if (!seen.has(id)) { mk.remove(); bridgeMarkers.current.delete(id) }
+  }, [bridges, selected, showBridges, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Station value chips.
   useEffect(() => {
     const m = map.current
@@ -365,7 +448,7 @@ export default function MapView({ readings, rivers, gauges, force, selected, onS
         el.style.background = bg
         el.style.color = inkOn(bg)
         el.dataset.active = String(selected === id)
-        chip(el, met.unit === '°' ? `${fmt(v, met.decimals)}°` : fmt(v, met.decimals), met.unit && met.unit !== '°' ? met.unit : undefined)
+        chip(el, met.unit === '°' ? `${fmt(v, met.decimals)}°` : fmt(v, met.decimals), met.unit && met.unit !== '°' ? met.unit : undefined, metric === 'gust' ? r.windDir : undefined)
         const name = placeName(r.station, lang)
         el.setAttribute('aria-label', `${name}: ${metricText(metric, t).label} ${fmt(v, met.decimals)} ${met.unit}`)
         el.title = name

@@ -19,6 +19,7 @@ const FloodsPage = lazy(() => import('./pages/FloodsPage'))
 const AirPage = lazy(() => import('./pages/AirPage'))
 const LivePage = lazy(() => import('./pages/LivePage'))
 const GaugesPage = lazy(() => import('./pages/GaugesPage'))
+const BridgesPage = lazy(() => import('./pages/BridgesPage'))
 const DevelopersPage = lazy(() => import('./pages/DevelopersPage'))
 
 const wrap = (el: React.ReactNode) => <Suspense fallback={<div className="mx-auto max-w-6xl p-6"><Skeleton className="h-64" /></div>}>{el}</Suspense>
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
           { path: 'live', element: wrap(<LivePage />) },
           { path: 'gauges', element: wrap(<GaugesPage />) },
           { path: 'gauges/:id', element: wrap(<GaugesPage />) },
+          { path: 'bridges', element: wrap(<BridgesPage />) },
           { path: 'floods', element: wrap(<FloodsPage />) },
           { path: 'air', element: wrap(<AirPage />) },
           { path: 'compare', element: wrap(<ComparePage />) },

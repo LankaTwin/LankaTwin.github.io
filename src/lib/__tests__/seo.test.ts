@@ -10,8 +10,8 @@ const pages = allPages(gauges)
 
 describe('page metadata', () => {
   it('covers every section, town, river point and gauge', () => {
-    expect(pages).toHaveLength(12 + STATIONS.length + RIVER_POINTS.length + gauges.length)
-    for (const p of ['/', '/live', '/floods', '/gauges', '/rivers', '/air', '/stations', '/compare', '/alerts', '/sources', '/about']) expect(pageMeta(p)?.path).toBe(p)
+    expect(pages).toHaveLength(13 + STATIONS.length + RIVER_POINTS.length + gauges.length)
+    for (const p of ['/', '/live', '/floods', '/gauges', '/bridges', '/rivers', '/air', '/stations', '/compare', '/alerts', '/sources', '/about']) expect(pageMeta(p)?.path).toBe(p)
   })
 
   it('keeps titles and descriptions within what search results show', () => {

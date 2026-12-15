@@ -244,3 +244,62 @@ export function dailyRain(series: GaugeObs[]) {
 }
 
 export const basinsOf = (gauges: GaugeStation[]) => [...new Set(gauges.map((g) => g.basin).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+
+// ---------- Outlook: how fast a gauge is rising and when it reaches the next level ----------
+
+export interface GaugeOutlook {
+  /** Level change per hour over the last ~3 hours, in the gauge's unit; null without two readings. */
+  ratePerHour: number | null
+  /** The next level above the current reading that the gauge has a threshold for. */
+  next: { level: Exclude<GaugeLevel, 'normal'>; at: number } | null
+  /** Distance below that level, in the gauge's unit. */
+  below: number | null
+  /** Hours until the next level at the current rate; only when rising and within {OUTLOOK_HOURS}. */
+  etaHours: number | null
+  /** Rising faster than {@link FAST_RISE} metres an hour. */
+  risingFast: boolean
+}
+
+export const OUTLOOK_HOURS = 24
+/** Metres per hour treated as a fast rise (feet gauges are scaled). */
+export const FAST_RISE = 0.3
+/** Below this rise per hour (m) the level is treated as steady and no time is projected. */
+const MIN_RISE = 0.02
+const FT = 3.28084
+
+/**
+ * A straight-line projection from the last few hours of readings. It is a rough guide: rivers
+ * rarely rise in a straight line, and the department's levels are the authority.
+ */
+export function gaugeOutlook(g: Pick<GaugeStation, 'series' | 'thresholds' | 'unit' | 'stale' | 'rainOnly'>): GaugeOutlook {
+  const none: GaugeOutlook = { ratePerHour: null, next: null, below: null, etaHours: null, risingFast: false }
+  if (g.rainOnly) return none
+  const xs = g.series.filter((o) => o.level != null)
+  const last = xs.at(-1)
+  if (!last) return none
+  const scale = g.unit === 'ft' ? FT : 1
+  // The reading closest to three hours before the last one, but no older than six hours.
+  let ref: GaugeObs | undefined
+  for (let i = xs.length - 2; i >= 0; i--) {
+    const dt = (last.time - xs[i].time) / H
+    if (dt > 6) break
+    ref = xs[i]
+    if (dt >= 3) break
+  }
+  const hours = ref ? (last.time - ref.time) / H : 0
+  const ratePerHour = ref && hours >= 0.5 ? round((last.level! - ref.level!) / hours) : null
+  const order: Exclude<GaugeLevel, 'normal'>[] = ['alert', 'minor', 'major']
+  let next: GaugeOutlook['next'] = null
+  for (const l of order) {
+    const at = g.thresholds[l]
+    if (at != null && last.level! < at) { next = { level: l, at }; break }
+  }
+  const below = next ? round(next.at - last.level!) : null
+  const rising = ratePerHour != null && ratePerHour > MIN_RISE * scale
+  const eta = rising && next && !g.stale ? (next.at - last.level!) / ratePerHour! : null
+  return {
+    ratePerHour, next, below,
+    etaHours: eta != null && eta <= OUTLOOK_HOURS ? Math.max(0.1, Math.round(eta * 10) / 10) : null,
+    risingFast: !g.stale && ratePerHour != null && ratePerHour >= FAST_RISE * scale,
+  }
+}

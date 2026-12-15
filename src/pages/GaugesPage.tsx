@@ -4,12 +4,13 @@ import { ShareButton } from '../components/Share'
 import { Download, ExternalLink, Gauge as GaugeIcon, Search } from 'lucide-react'
 import type { EChartsCoreOption } from 'echarts/core'
 import MapView from '../components/MapView'
-import Chart, { baseOption, chartTokens } from '../components/Chart'
+import GaugeLegend from '../components/GaugeLegend'
+import Chart, { baseOption, chartTokens, markLabel } from '../components/Chart'
 import GaugeLevelTile, { GaugeTrend } from '../components/GaugeLevelTile'
 import { Freshness, SourceProblem, Skeleton, Stat } from '../components/ui'
 import { useTitle } from '../hooks/useApp'
 import { useGauges } from '../hooks/useGauges'
-import { basinsOf, dailyRain, GAUGE_LEVELS, gaugeSummary, OFFICIAL_DASHBOARD, type GaugeLevel, type GaugeStation } from '../lib/gauges'
+import { basinsOf, dailyRain, GAUGE_LEVELS, gaugeSummary, OFFICIAL_DASHBOARD, type GaugeStation } from '../lib/gauges'
 import { downloadCSV } from '../lib/export'
 import { fmt, inkOn } from '../lib/metrics'
 import { colomboToday, dayMonth, readingTime } from '../lib/time'
@@ -83,7 +84,7 @@ export default function GaugesPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="relative h-[52vh] min-h-[320px] overflow-hidden rounded-xl border border-line lg:h-auto">
           <MapView gauges={gauges} force={{ gauges: true, basins: true, rivers: true }} selected={sel?.id} onSelect={(gid, k) => k === 'gauge' && choose(gid)} className="absolute inset-0" />
-          <Legend />
+          <GaugeLegend />
         </div>
 
         <section className="space-y-3" aria-label={t('gauges.selected')}>
@@ -185,18 +186,6 @@ function RankCard({ gauges, title, pick, empty }: { gauges: GaugeStation[]; titl
   )
 }
 
-function Legend() {
-  const { t } = useT()
-  return (
-    <div className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap gap-1 rounded-lg bg-surface/95 p-1.5 shadow-md backdrop-blur">
-      {(Object.keys(GAUGE_LEVELS) as GaugeLevel[]).map((k) => (
-        <span key={k} className="rounded-[3px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: GAUGE_LEVELS[k].color, color: inkOn(GAUGE_LEVELS[k].color) }}>{t(`gaugeLevel.${k}` as Key)}</span>
-      ))}
-      <span className="rounded-[3px] bg-[#8a9399] px-1.5 py-0.5 text-[11px] font-semibold text-white">{t('gauge.stale')}</span>
-    </div>
-  )
-}
-
 function Kpi({ label, value, sub, color, onClick, active }: { label: string; value?: number; sub?: string; color?: string; onClick: () => void; active: boolean }) {
   return (
     <button onClick={onClick} aria-pressed={active} className={`h-full rounded-xl border p-3 text-left hover:brightness-[.98] ${active ? 'border-ink' : 'border-line'} bg-surface`}>
@@ -221,7 +210,7 @@ function GaugeList({ gauges, tab, filter, selected, onPick }: { gauges: GaugeSta
     : gauges.filter((g) => g.peak?.level === tab).sort((a, b) => b.peak!.obs.time - a.peak!.obs.time)
   if (!rows.length) return <p className="rounded-lg bg-paddy-soft px-3 py-2.5 text-sm">{t(tab === 'hourly' ? 'gauges.emptyHourly' : 'gauges.emptyLevel', { level: tab === 'hourly' ? '' : t(`gaugeLevel.${tab}` as Key) })}</p>
   return (
-    <ul className="relative max-h-[60vh] space-y-1 overflow-y-auto pr-1">
+    <ul className="lt-scroll-fade relative max-h-[60vh] space-y-1 overflow-y-auto pr-1">
       {rows.map((g) => {
         const obs = tab === 'hourly' ? g.latest! : g.peak!.obs
         const lv = tab === 'hourly' ? g.level : g.peak!.level
@@ -256,17 +245,21 @@ function levelOption(g: GaugeStation, t: T): EChartsCoreOption {
   const pts = g.series.filter((o) => o.time >= since)
   const marks = (['alert', 'minor', 'major'] as const)
     .filter((l) => g.thresholds[l] != null)
-    .map((l) => ({ yAxis: g.thresholds[l], lineStyle: { color: GAUGE_LEVELS[l].color, type: 'dashed', width: 1.5 }, label: { formatter: t(`gaugeLevel.${l}` as Key), color: c.muted, fontSize: 10, position: 'insideEndTop' } }))
+    .map((l) => ({ yAxis: g.thresholds[l], lineStyle: { color: GAUGE_LEVELS[l].color, type: 'dashed', width: 1.5 }, label: markLabel({ formatter: t(`gaugeLevel.${l}` as Key), color: c.ink, borderColor: GAUGE_LEVELS[l].color, borderWidth: 1, position: 'insideEndTop' }) }))
   const levels = pts.map((o) => o.level).filter((v): v is number => v != null)
   const hi = Math.max(...levels, ...marks.map((m) => m.yAxis as number))
   const lo = Math.min(...levels)
+  // Round the axis out to a whole step so it never ends on an odd value like 6.9.
+  const step = hi - lo > 4 ? 1 : hi - lo > 1.5 ? 0.5 : 0.2
+  const yMin = Number.isFinite(lo) ? Math.floor((lo - step * 0.25) / step) * step : undefined
+  const yMax = Number.isFinite(hi) ? Math.ceil((hi + step * 0.25) / step) * step : undefined
   return {
     ...base,
     grid: { ...base.grid, right: 40, top: 44 },
     legend: { ...base.legend, show: true, right: 'center' },
     tooltip: { ...base.tooltip, valueFormatter: (v: number | null) => (v == null ? '—' : fmt(v, 2)) },
     yAxis: [
-      { ...base.yAxis, name: g.unit, scale: true, min: Number.isFinite(lo) ? Math.floor(lo * 10) / 10 : undefined, max: Number.isFinite(hi) ? Math.ceil(hi * 1.05 * 10) / 10 : undefined },
+      { ...base.yAxis, name: g.unit, scale: true, min: yMin, max: yMax, interval: step, axisLabel: { ...base.yAxis.axisLabel, formatter: (v: number) => fmt(v, step < 1 ? 1 : 0) } },
       { ...base.yAxis, name: 'mm', position: 'right', min: 0, splitLine: { show: false } },
     ],
     series: [
@@ -301,11 +294,11 @@ function rankOption(gauges: GaugeStation[], pick: (g: GaugeStation) => number | 
   const rows = gauges.map((g) => [g.name, pick(g)] as const).filter(([, v]) => v != null && v > 0).sort((a, b) => b[1]! - a[1]!).slice(0, 15).reverse()
   return {
     ...base,
-    grid: { left: 110, right: 36, top: 8, bottom: 20 },
+    grid: { left: 8, right: 40, top: 8, bottom: 4, containLabel: true },
     legend: { show: false },
     tooltip: { ...base.tooltip, trigger: 'item', valueFormatter: (v: number) => `${fmt(v, 1)} mm` },
     xAxis: { type: 'value', min: 0, axisLabel: { color: c.muted }, splitLine: { lineStyle: { color: c.line, opacity: 0.6 } } },
-    yAxis: { type: 'category', data: rows.map(([n]) => n), axisLabel: { color: c.ink, fontSize: 11, width: 100, overflow: 'truncate' }, axisLine: { lineStyle: { color: c.line } } },
+    yAxis: { type: 'category', data: rows.map(([n]) => n), axisLabel: { color: c.ink, fontSize: 11, width: 120, overflow: 'truncate' }, axisLine: { lineStyle: { color: c.line } } },
     series: [{ type: 'bar', data: rows.map(([, v]) => v), barMaxWidth: 12, itemStyle: { color: c.lagoon, borderRadius: [0, 3, 3, 0] }, label: { show: true, position: 'right', color: c.muted, fontSize: 10, formatter: ({ value }: { value: number }) => fmt(value, 1) } }],
   }
 }
