@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, ExternalLink } from 'lucide-react'
 import MapView from '../components/MapView'
+import GaugeLegend from '../components/GaugeLegend'
 import BridgeCard from '../components/BridgeCard'
 import EmergencyContacts from '../components/EmergencyContacts'
 import { ShareButton } from '../components/Share'
@@ -66,7 +67,7 @@ export default function BridgesPage() {
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3" aria-label={t('bridges.kpis')}>
         {kpi(t('bridges.kpi.reporting', { total: sum.total }), gauges ? sum.reporting : undefined)}
         {(['alert', 'minor', 'major'] as const).map((l) => <div key={l}>{kpi(t(`gaugeLevel.${l}` as Key), gauges ? sum[l] : undefined, GAUGE_LEVELS[l].color)}</div>)}
-        {kpi(t('bridges.kpi.rising'), gauges ? sum.rising : undefined, '#f08a0e')}
+        <div className="col-span-2 sm:col-span-1">{kpi(t('bridges.kpi.rising'), gauges ? sum.rising : undefined, '#f08a0e')}</div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
@@ -74,6 +75,7 @@ export default function BridgesPage() {
           <MapView gauges={gauges} bridges={list} force={{ gauges: true, bridges: true }} selected={sel}
             onSelect={(id, k) => (k === 'bridge' ? nav(`/bridges#${id}`, { replace: true }) : k === 'gauge' ? nav(`/gauges/${id}`) : undefined)}
             className="absolute inset-0" />
+          <GaugeLegend />
         </div>
         <section aria-label={t('bridges.listLabel')}>
           {!gauges ? (

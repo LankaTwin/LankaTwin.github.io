@@ -66,7 +66,7 @@ export default function BridgeCard({ s, onClose, compact }: { s: BridgeStatus; o
       {g && !s.noData && v != null ? (
         <>
           <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold tabular-nums">{fmt(v, 2)}</span>
+            <span className="text-2xl font-extrabold">{fmt(v, 2)}</span>
             <span className="text-sm text-muted">{g.unit}</span>
             {Trend && (
               <span className="flex items-center gap-0.5 text-xs font-medium text-muted">

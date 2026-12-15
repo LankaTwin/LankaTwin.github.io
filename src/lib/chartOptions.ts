@@ -1,5 +1,5 @@
 import type { EChartsCoreOption } from 'echarts/core'
-import { baseOption, chartTokens } from '../components/Chart'
+import { baseOption, chartTokens, markLabel } from '../components/Chart'
 import { currentI18n } from '../i18n/useT'
 
 export interface SeriesSpec {
@@ -41,11 +41,11 @@ export function timeOption(specs: SeriesSpec[], opts: { unit: string; now?: stri
       areaStyle: s.area ? { color: s.color, opacity: 0.12 } : undefined,
       markLine:
         i === 0 && opts.now
-          ? { silent: true, symbol: 'none', label: { formatter: tr('chart.now'), color: t.muted, fontSize: 10, position: 'insideEndTop' }, lineStyle: { color: t.ink, type: 'solid', width: 1, opacity: 0.5 }, data: [{ xAxis: opts.now }] }
+          ? { silent: true, symbol: 'none', label: markLabel({ formatter: tr('chart.now'), position: 'end', distance: 2 }), lineStyle: { color: t.ink, type: 'solid', width: 1, opacity: 0.5 }, data: [{ xAxis: opts.now }] }
           : undefined,
       markArea:
         i === 0 && opts.now && last && last > opts.now
-          ? { silent: true, itemStyle: { color: t.muted, opacity: 0.07 }, label: { show: true, formatter: tr('chart.forecast'), color: t.muted, fontSize: 10, position: 'insideTopRight' }, data: [[{ xAxis: opts.now }, { xAxis: last }]] }
+          ? { silent: true, itemStyle: { color: t.muted, opacity: 0.07 }, label: markLabel({ show: true, formatter: tr('chart.forecast'), position: 'insideTopRight', distance: 6 }), data: [[{ xAxis: opts.now }, { xAxis: last }]] }
           : undefined,
     })),
   }

@@ -63,6 +63,7 @@ const si: Record<Key, string> = {
   'share.copied': 'සබැඳිය පිටපත් විය',
   'share.prompt': 'මෙම සබැඳිය පිටපත් කරන්න',
   'chart.now': 'දැන්',
+  'chart.noData': 'මෙම කාලය සඳහා දත්ත නොමැත.',
   'chart.forecast': 'පුරෝකථනය',
   'chart.median': 'මධ්‍යස්ථය',
   'chart.decadeMean': 'වසර 10 සාමාන්‍යය',

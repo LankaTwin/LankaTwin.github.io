@@ -65,6 +65,7 @@ const en = {
   'share.copied': 'Link copied',
   'share.prompt': 'Copy this link',
   'chart.now': 'now',
+  'chart.noData': 'No data for this period.',
   'chart.forecast': 'forecast',
   'chart.median': 'median',
   'chart.decadeMean': '10-yr mean',

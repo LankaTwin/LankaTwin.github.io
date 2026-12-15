@@ -239,13 +239,13 @@ export class WeatherFx {
         const lowness = Number.isFinite(low) ? low / 100 : 0
         a = Math.min(0.88, a * (1 + wet * 0.5))
         if (dark) {
-          const v = 235 - wet * 90 - lowness * 25
+          const v = 200 - wet * 80 - lowness * 20
           d[p] = v; d[p + 1] = v + 4; d[p + 2] = v + 12
         } else {
           const v = 120 - wet * 55 - lowness * 15
           d[p] = v; d[p + 1] = v + 10; d[p + 2] = v + 22
         }
-        d[p + 3] = a * edge * (dark ? 210 : 150)
+        d[p + 3] = a * edge * 150
       }
     }
     sctx.putImageData(img, 0, 0)

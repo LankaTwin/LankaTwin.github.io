@@ -19,6 +19,12 @@ export function chartTokens() {
   return { ink: v('--c-ink'), muted: v('--c-muted'), line: v('--c-line'), surface: v('--c-surface'), lagoon: v('--c-lagoon'), thambili: v('--c-thambili'), rambutan: v('--c-rambutan'), paddy: v('--c-paddy') }
 }
 
+/** Text for a reference line or area: a small pill on the card colour, so lines never run through it. */
+export function markLabel(extra: Record<string, unknown> = {}) {
+  const t = chartTokens()
+  return { color: t.muted, fontSize: 10, backgroundColor: t.surface, padding: [2, 5], borderRadius: 4, ...extra }
+}
+
 export function baseOption(): EChartsCoreOption {
   const t = chartTokens()
   return {
@@ -32,7 +38,7 @@ export function baseOption(): EChartsCoreOption {
       textStyle: { color: t.ink, fontSize: 12 },
       axisPointer: { lineStyle: { color: t.muted, type: 'dashed' } },
     },
-    xAxis: { type: 'time', axisLine: { lineStyle: { color: t.line } }, axisLabel: { color: t.muted, hideOverlap: true }, splitLine: { show: false } },
+    xAxis: { type: 'time', splitNumber: 5, axisLine: { lineStyle: { color: t.line } }, axisTick: { lineStyle: { color: t.line } }, axisLabel: { color: t.muted, hideOverlap: true, margin: 10 }, splitLine: { show: false } },
     yAxis: { type: 'value', axisLabel: { color: t.muted }, splitLine: { lineStyle: { color: t.line, opacity: 0.6 } }, nameTextStyle: { color: t.muted, align: 'left' } },
     legend: { top: 0, right: 0, textStyle: { color: t.muted }, icon: 'roundRect', itemWidth: 12, itemHeight: 4 },
   }

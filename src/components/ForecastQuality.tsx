@@ -44,7 +44,7 @@ export function ModelAgreement({ station }: { station: Station }) {
                 <th className="py-1 font-medium">{t('fq.tmaxRange')}</th>
               </tr>
             </thead>
-            <tbody className="tabular-nums">
+            <tbody>
               {days.map((d) => (
                 <tr key={d.date} className="border-t border-line">
                   <td className="whitespace-nowrap py-1.5 pr-3 font-medium">{d.date === today ? t('common.today') : dayName(d.date, locale)} <span className="font-normal text-muted">{dayMonth(d.date, locale)}</span></td>
@@ -87,7 +87,7 @@ export function TrackRecord({ station }: { station: Station }) {
                 <th className="py-1 font-medium">{t('fq.tempErr')}</th>
               </tr>
             </thead>
-            <tbody className="tabular-nums">
+            <tbody>
               {scores.map((s) => (
                 <tr key={s.lead} className="border-t border-line">
                   <td className="whitespace-nowrap py-1.5 pr-3 font-medium">{t(s.lead === 1 ? 'fq.lead1' : 'fq.leadN', { n: s.lead })}</td>
@@ -130,14 +130,14 @@ export function SeaConditions({ station }: { station: Station }) {
       {!q.data ? <Skeleton className="h-28" /> : (
         <>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums">{fmt(wave, 1)}<span className="ml-1 text-base font-medium text-muted">m</span></span>
+            <span className="text-3xl font-extrabold tracking-tight">{fmt(wave, 1)}<span className="ml-1 text-base font-medium text-muted">m</span></span>
             {state && <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${rough ? AGREE.low : state === 'moderate' ? AGREE.medium : AGREE.high}`}>{t(`sea.state.${state}` as Key)}</span>}
             <span className="text-sm text-muted">{t('sea.waves', { dir: compass(num('wave_direction')), s: fmt(num('wave_period')) })}</span>
           </div>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-            <div><dt className="text-xs text-muted">{t('sea.swell')}</dt><dd className="font-semibold tabular-nums">{fmt(num('swell_wave_height'), 1)} m <span className="font-normal text-muted">{compass(num('swell_wave_direction'))} · {fmt(num('swell_wave_period'))} s</span></dd></div>
-            <div><dt className="text-xs text-muted">{t('sea.windWaves')}</dt><dd className="font-semibold tabular-nums">{fmt(num('wind_wave_height'), 1)} m</dd></div>
-            <div><dt className="text-xs text-muted">{t('sea.temp')}</dt><dd className="font-semibold tabular-nums">{fmt(num('sea_surface_temperature'), 1)}°</dd></div>
+            <div><dt className="text-xs text-muted">{t('sea.swell')}</dt><dd className="font-semibold">{fmt(num('swell_wave_height'), 1)} m <span className="font-normal text-muted">{compass(num('swell_wave_direction'))} · {fmt(num('swell_wave_period'))} s</span></dd></div>
+            <div><dt className="text-xs text-muted">{t('sea.windWaves')}</dt><dd className="font-semibold">{fmt(num('wind_wave_height'), 1)} m</dd></div>
+            <div><dt className="text-xs text-muted">{t('sea.temp')}</dt><dd className="font-semibold">{fmt(num('sea_surface_temperature'), 1)}°</dd></div>
           </dl>
           <ul className="mt-3 flex flex-wrap gap-2 text-xs" aria-label={t('sea.outlook')}>
             {dTime.map((day, i) => {
@@ -146,7 +146,7 @@ export function SeaConditions({ station }: { station: Station }) {
               return (
                 <li key={day} className="rounded-lg bg-sunken px-2.5 py-1.5">
                   <span className="font-semibold">{day === today ? t('common.today') : dayName(day, locale)}</span>{' '}
-                  <span className="tabular-nums">{t('sea.upTo', { m: fmt(h, 1) })}</span>
+                  <span>{t('sea.upTo', { m: fmt(h, 1) })}</span>
                   {st && <span className="text-muted"> · {t(`sea.state.${st}` as Key)}</span>}
                 </li>
               )

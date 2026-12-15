@@ -5,13 +5,15 @@ import Chart, { type ChartHandle } from './Chart'
 import { download } from '../lib/export'
 import { Skeleton } from './ui'
 
-export default function ChartCard({ title, sub, option, height = 220, file, loading, children }: {
+export default function ChartCard({ title, sub, option, height = 220, file, loading, empty, children }: {
   title: string
   sub?: ReactNode
   option?: EChartsCoreOption
   height?: number
   file: string
   loading?: boolean
+  /** Shown in place of the chart when the data came back but has nothing to plot. */
+  empty?: string
   children?: ReactNode
 }) {
   const ref = useRef<ChartHandle>(null)
@@ -22,7 +24,7 @@ export default function ChartCard({ title, sub, option, height = 220, file, load
           <h3 className="text-[15px] font-semibold">{title}</h3>
           {sub && <p className="text-xs text-muted">{sub}</p>}
         </div>
-        {option && (
+        {option && !empty && (
           <button
             type="button"
             onClick={() => { const u = ref.current?.toPNG(); if (u) download(`${file}.png`, u) }}
@@ -32,7 +34,9 @@ export default function ChartCard({ title, sub, option, height = 220, file, load
           </button>
         )}
       </header>
-      {loading || !option ? <div style={{ height }}><Skeleton className="h-full w-full" /></div> : <Chart ref={ref} option={option} height={height} label={title} />}
+      {empty && !loading
+        ? <div style={{ height }} className="grid place-items-center rounded-lg bg-sunken/60 px-4 text-center text-sm text-muted">{empty}</div>
+        : loading || !option ? <div style={{ height }}><Skeleton className="h-full w-full" /></div> : <Chart ref={ref} option={option} height={height} label={title} />}
       {children}
     </section>
   )

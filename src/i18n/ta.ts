@@ -63,6 +63,7 @@ const ta: Record<Key, string> = {
   'share.copied': 'இணைப்பு நகலெடுக்கப்பட்டது',
   'share.prompt': 'இந்த இணைப்பை நகலெடுங்கள்',
   'chart.now': 'இப்போது',
+  'chart.noData': 'இந்தக் காலத்துக்குத் தரவு இல்லை.',
   'chart.forecast': 'முன்னறிவிப்பு',
   'chart.median': 'இடைநிலை',
   'chart.decadeMean': '10 ஆண்டு சராசரி',

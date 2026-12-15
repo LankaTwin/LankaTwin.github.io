@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ShareButton } from '../components/Share'
 import ChartCard from '../components/ChartCard'
-import { chartTokens } from '../components/Chart'
+import { chartTokens, markLabel } from '../components/Chart'
 import { Freshness, SourceProblem, Skeleton } from '../components/ui'
 import { useRivers, type RiverReading } from '../hooks/useLiveData'
 import { timeOption } from '../lib/chartOptions'
@@ -137,7 +137,7 @@ function riverOption(r: RiverReading) {
   if (r.median != null) {
     opt.series.push({
       name: tr('series.median'), type: 'line', data: [], silent: true, itemStyle: { color: t.muted }, lineStyle: { color: t.muted, type: 'dotted' },
-      markLine: { symbol: 'none', silent: true, data: [{ yAxis: Math.round(r.median) }], lineStyle: { color: t.muted, type: 'dotted' }, label: { formatter: tr('chart.median'), color: t.muted, fontSize: 10, position: 'insideStartTop' } },
+      markLine: { symbol: 'none', silent: true, data: [{ yAxis: Math.round(r.median) }], lineStyle: { color: t.muted, type: 'dotted' }, label: markLabel({ formatter: tr('chart.median'), position: 'insideStartTop' }) },
     })
   }
   return opt

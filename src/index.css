@@ -69,7 +69,6 @@ body {
   background: var(--c-canvas);
   color: var(--c-ink);
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -87,7 +86,7 @@ body {
 .lt-chip {
   display: inline-flex; align-items: baseline; gap: 2px;
   padding: 3px 7px 3px 7px; border-radius: 999px;
-  font: 700 13px/1 var(--font-sans); font-feature-settings: "tnum" 1;
+  font: 700 13px/1 var(--font-sans);
   color: #fff; cursor: pointer; white-space: nowrap;
   box-shadow: 0 0 0 2px var(--c-surface), 0 2px 6px rgba(10, 30, 36, .25);
   transition: filter .12s ease;
@@ -147,3 +146,11 @@ body {
 
 /* Map markers stay small to keep the island readable, but take touches over at least 26 px. */
 .lt-chip::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; }
+
+/* A long scrolling list fades out at the bottom instead of cutting an item in
+   half; the padding lets the last item scroll clear of the fade. */
+.lt-scroll-fade {
+  padding-bottom: 2.5rem;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+}
