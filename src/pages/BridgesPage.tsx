@@ -22,6 +22,12 @@ export default function BridgesPage() {
   const loc = useLocation()
   const nav = useNavigate()
   const list = useMemo(() => sortBridges(bridgeStatuses(gauges)), [gauges])
+  // The map shows only what the bridges are read from: a gauge at the bridge sits
+  // under its bridge marker, so only gauges upstream of a bridge get their own dot.
+  const feeding = useMemo(() => {
+    const ids = new Set(list.filter((s) => s.gauge && (s.distanceKm ?? 0) >= 1).map((s) => s.gauge!.id))
+    return gauges?.filter((g) => ids.has(g.id))
+  }, [gauges, list])
   const sum = useMemo(() => bridgeSummary(list), [list])
   const sel = loc.hash.slice(1) || undefined
 
@@ -72,7 +78,7 @@ export default function BridgesPage() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="relative h-[46vh] min-h-[320px] overflow-hidden rounded-xl border border-line lg:sticky lg:top-4 lg:h-[calc(100vh-10rem)]">
-          <MapView gauges={gauges} bridges={list} force={{ gauges: true, bridges: true }} selected={sel}
+          <MapView gauges={feeding} bridges={list} force={{ gauges: true, bridges: true }} selected={sel}
             onSelect={(id, k) => (k === 'bridge' ? nav(`/bridges#${id}`, { replace: true }) : k === 'gauge' ? nav(`/gauges/${id}`) : undefined)}
             className="absolute inset-0" />
           <GaugeLegend />

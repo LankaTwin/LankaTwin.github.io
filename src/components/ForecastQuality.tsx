@@ -32,7 +32,7 @@ export function ModelAgreement({ station }: { station: Station }) {
     <Panel title={<span className="flex items-center gap-1.5"><Gauge className="size-4 text-lagoon" aria-hidden />{t('fq.agreeTitle')}</span>}>
       <p className="mb-3 text-sm text-muted">{t('fq.agreeIntro', { n: MODELS.length })}</p>
       {!q.data ? <Skeleton className="h-40" /> : (
-        <div className="relative overflow-x-auto">
+        <div className="lt-scroll-fade-x relative overflow-x-auto">
           <table className="w-full min-w-[26rem] text-left text-sm">
             <thead className="text-xs text-muted">
               <tr>
@@ -49,7 +49,7 @@ export function ModelAgreement({ station }: { station: Station }) {
                 <tr key={d.date} className="border-t border-line">
                   <td className="whitespace-nowrap py-1.5 pr-3 font-medium">{d.date === today ? t('common.today') : dayName(d.date, locale)} <span className="font-normal text-muted">{dayMonth(d.date, locale)}</span></td>
                   <td className="py-1.5 pr-3"><span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ${AGREE[d.agreement]}`}>{t(`fq.agree.${d.agreement}` as Key)}</span></td>
-                  <td className="whitespace-nowrap py-1.5 pr-3">{fmt(d.rainMin, 1)}–{fmt(d.rainMax, 1)} mm <span className="text-muted">({t('fq.typical', { mm: fmt(d.rainMedian, 1) })})</span></td>
+                  <td className="whitespace-nowrap py-1.5 pr-3">{fmt(d.rainMin, 1)}–{fmt(d.rainMax, 1)} mm <span className="block text-xs text-muted sm:inline sm:text-sm">({t('fq.typical', { mm: fmt(d.rainMedian, 1) })})</span></td>
                   <td className="whitespace-nowrap py-1.5 pr-3">{t('fq.ofModels', { wet: d.wet, n: d.models })}</td>
                   <td className="whitespace-nowrap py-1.5">{d.tMaxMin == null ? '—' : `${fmt(d.tMaxMin)}–${fmt(d.tMaxMax)}°`}</td>
                 </tr>
@@ -78,7 +78,7 @@ export function TrackRecord({ station }: { station: Station }) {
       <p className="mb-3 text-sm text-muted">{t('fq.trackIntro')}</p>
       {!q.data ? <Skeleton className="h-28" /> : (
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[22rem] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead className="text-xs text-muted">
               <tr>
                 <th className="py-1 pr-3 font-medium">{t('fq.madeAhead')}</th>
@@ -90,9 +90,9 @@ export function TrackRecord({ station }: { station: Station }) {
             <tbody>
               {scores.map((s) => (
                 <tr key={s.lead} className="border-t border-line">
-                  <td className="whitespace-nowrap py-1.5 pr-3 font-medium">{t(s.lead === 1 ? 'fq.lead1' : 'fq.leadN', { n: s.lead })}</td>
-                  <td className="whitespace-nowrap py-1.5 pr-3">{t('fq.hits', { hits: s.wetHits, n: s.days })}</td>
-                  <td className="whitespace-nowrap py-1.5 pr-3">{s.rainMae == null ? '—' : `± ${fmt(s.rainMae, 1)} mm`}</td>
+                  <td className="py-1.5 pr-2 font-medium sm:pr-3">{t(s.lead === 1 ? 'fq.lead1' : 'fq.leadN', { n: s.lead })}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-2 sm:pr-3">{t('fq.hits', { hits: s.wetHits, n: s.days })}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-2 sm:pr-3">{s.rainMae == null ? '—' : `± ${fmt(s.rainMae, 1)} mm`}</td>
                   <td className="whitespace-nowrap py-1.5">{s.tempMae == null ? '—' : `± ${fmt(s.tempMae, 1)}°`}</td>
                 </tr>
               ))}
